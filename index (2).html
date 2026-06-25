@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#3E2723">
+    <title>JAMBORE BUMIKALITAMBAK 2026 — Pusat Informasi &amp; Kendali</title>
+
+    <!-- ======================== TAILWIND CSS CDN ======================== -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        /* Konfigurasi tema warna Pramuka */
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pramuka: {
+                            950:'#2C1B11', 900:'#3E2723', 800:'#4E342E', 700:'#5D4037',
+                            600:'#6D4C41', 500:'#795548', 400:'#8D6E63', 300:'#A1887F',
+                            200:'#BCAAA4', 100:'#D7CCC8', 50:'#EFEBE9',
+                        },
+                        neon: { green:'#00E676', orange:'#FF6D00', yellow:'#FFD600', red:'#FF1744' },
+                    },
+                },
+            },
+        };
+    </script>
+
+    <!-- ======================== FONT INTER ======================== -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- ======================== CUSTOM STYLE ======================== -->
+    <style>
+        *, *::before, *::after { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        body { font-family:'Inter',system-ui,sans-serif; overscroll-behavior:none; }
+
+        /* Sembunyikan scrollbar namun tetap bisa scroll */
+        .no-scrollbar::-webkit-scrollbar { display:none; }
+        .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+
+        /* ---------- Running Ticker ---------- */
+        @keyframes ticker-scroll {
+            0%   { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        .ticker-run { animation: ticker-scroll 22s linear infinite; }
+        .ticker-run:hover { animation-play-state: paused; }
+
+        /* ---------- Pulse indikator LIVE ---------- */
+        @keyframes pulse-dot {
+            0%,100% { opacity:1; transform:scale(1); }
+            50%     { opacity:.35; transform:scale(.8); }
+        }
+        .pulse-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
+
+        /* ---------- Tab content fade ---------- */
+        .tab-panel { display:none; }
+        .tab-panel.active { display:block; animation: tabFadeIn .28s ease-out; }
+        @keyframes tabFadeIn {
+            from { opacity:0; transform:translateY(6px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+
+        /* ---------- Map cell ---------- */
+        .map-cell { transition: transform .15s, box-shadow .15s; cursor:pointer; }
+        .map-cell:active { transform:scale(.97); }
+
+        /* ---------- Score bar ---------- */
+        @keyframes barGrow { from { width:0; } }
+        .bar-animate { animation: barGrow .7s ease-out; }
+
+        /* ---------- Bottom Nav indikator aktif ---------- */
+        .bnav-item.active .bnav-icon { color:#00E676; }
+        .bnav-item.active .bnav-label { color:#00E676; font-weight:700; }
+        .bnav-item.active::before {
+            content:''; position:absolute; top:0; left:50%; transform:translateX(-50%);
+            width:36px; height:3px; background:#00E676; border-radius:0 0 6px 6px;
+        }
+
+        /* ---------- Countdown box ---------- */
+        .cd-box {
+            background: linear-gradient(135deg, #3E2723 0%, #5D4037 100%);
+            border-radius:14px; padding:10px 6px; min-width:64px; text-align:center;
+        }
+
+        /* ---------- Rank highlight ---------- */
+        .rank-1 { border-left:4px solid #FFD600; }
+        .rank-2 { border-left:4px solid #B0BEC5; }
+        .rank-3 { border-left:4px solid #FF8A65; }
+
+        /* ---------- Modal backdrop ---------- */
+        .modal-backdrop { background:rgba(0,0,0,.55); backdrop-filter:blur(2px); }
+
+        /* ---------- FAB ---------- */
+        .fab {
+            position:fixed; bottom:90px; right:20px; z-index:40;
+            width:56px; height:56px; border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+            box-shadow:0 4px 16px rgba(0,0,0,.25);
+            transition: transform .15s;
+        }
+        .fab:active { transform:scale(.92); }
+    </style>
+</head>
+
+<!-- ============================================================
+     BODY — APLIKASI JAMBORE BUMIKALITAMBAK 2026
+     ============================================================ -->
+<body class="bg-pramuka-50 text-pramuka-900 min-h-screen pb-24">
+
+<!-- ==================== TICKER PENGUMUMAN DARURAT ==================== -->
+<div id="ticker-bar" class="fixed top-0 left-0 right-0 z-50 bg-neon-red text-white py-2 overflow-hidden text-sm font-semibold">
+    <div class="flex items-center h-6">
+        <span class="bg-white text-neon-red px-3 py-0.5 rounded-r-full text-[10px] uppercase tracking-widest shrink-0 font-black">
+            &#9889; DARURAT
+        </span>
+        <div class="overflow-hidden whitespace-nowrap flex-1 ml-2">
+            <span class="ticker-run inline-block" id="ticker-text"></span>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== HEADER APLIKASI ==================== -->
+<header class="fixed top-[26px] left-0 right-0 z-40 bg-pramuka-800 text-white shadow-lg">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+        <!-- Logo & Judul -->
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-neon-green flex items-center justify-center text-pramuka-900 font-black text-lg shadow-md">
+                &#9978;
+            </div>
+            <div class="leading-tight">
+                <h1 class="text-[13px] font-extrabold tracking-tight">JAMBORE BUMIKALITAMBAK</h1>
+                <p class="text-[11px] text-pramuka-200 font-medium">Pusat Informasi &amp; Kendali 2026</p>
+            </div>
+        </div>
+        <!-- Live Badge -->
+        <span class="inline-flex items-center gap-1.5 bg-neon-green/20 text-neon-green text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">
+            <span class="w-2 h-2 rounded-full bg-neon-green pulse-dot"></span>Live
+        </span>
+    </div>
+</header>
+
+<!-- ==================== KONTEN UTAMA ==================== -->
+<main class="pt-[108px] pb-24 max-w-lg mx-auto px-4">
+
+    <!-- ============================================================
+         TAB 1 — BERANDA & PENGUMUMAN
+         ============================================================ -->
+    <section id="tab-beranda" class="tab-panel active">
+
+        <!-- Hero Card -->
+        <div class="rounded-2xl overflow-hidden mb-5 shadow-lg">
+            <div class="bg-gradient-to-br from-pramuka-800 via-pramuka-700 to-pramuka-600 text-white px-5 pt-5 pb-6">
+                <p class="text-neon-green text-[10px] font-bold uppercase tracking-widest mb-1">Jambore Penggalang</p>
+                <h2 class="text-xl font-extrabold leading-tight mb-1">Bumi Perkemahan<br>Bumikalitambak</h2>
+                <p class="text-pramuka-200 text-xs font-medium">24 — 27 Juni 2026 &bull; Jawa Timur</p>
+            </div>
+            <div class="bg-pramuka-50 px-5 py-4 grid grid-cols-3 gap-3 text-center border border-pramuka-200 border-t-0 rounded-b-2xl">
+                <div>
+                    <p class="text-xl font-black text-pramuka-800" id="stat-peserta">320</p>
+                    <p class="text-[10px] text-pramuka-500 font-semibold uppercase tracking-wider">Peserta</p>
+                </div>
+                <div>
+                    <p class="text-xl font-black text-pramuka-800">8</p>
+                    <p class="text-[10px] text-pramuka-500 font-semibold uppercase tracking-wider">Kontingen</p>
+                </div>
+                <div>
+                    <p class="text-xl font-black text-pramuka-800">4</p>
+                    <p class="text-[10px] text-pramuka-500 font-semibold uppercase tracking-wider">Hari Giat</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Countdown Menuju Upacara Penutupan -->
+        <div class="mb-5">
+            <h3 class="text-xs font-bold uppercase tracking-widest text-pramuka-400 mb-3">
+                &#9201; Countdown — Upacara Penutupan
+            </h3>
+            <div class="flex items-center justify-center gap-3" id="countdown-container">
+                <div class="cd-box">
+                    <p class="text-2xl font-black text-white leading-none" id="cd-hari">0</p>
+                    <p class="text-[9px] text-pramuka-300 font-semibold mt-1 uppercase">Hari</p>
+                </div>
+                <span class="text-pramuka-400 text-xl font-bold">:</span>
+                <div class="cd-box">
+                    <p class="text-2xl font-black text-white leading-none" id="cd-jam">00</p>
+                    <p class="text-[9px] text-pramuka-300 font-semibold mt-1 uppercase">Jam</p>
+                </div>
+                <span class="text-pramuka-400 text-xl font-bold">:</span>
+                <div class="cd-box">
+                    <p class="text-2xl font-black text-white leading-none" id="cd-menit">00</p>
+                    <p class="text-[9px] text-pramuka-300 font-semibold mt-1 uppercase">Menit</p>
+                </div>
+                <span class="text-pramuka-400 text-xl font-bold">:</span>
+                <div class="cd-box">
+                    <p class="text-2xl font-black text-white leading-none" id="cd-detik">00</p>
+                    <p class="text-[9px] text-pramuka-300 font-semibold mt-1 uppercase">Detik</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Daftar Pengumuman -->
+        <div>
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xs font-bold uppercase tracking-widest text-pramuka-400">
+                    &#128227; Pengumuman Terkini
+                </h3>
+                <button onclick="openModal('announcement')" class="text-[11px] font-bold text-neon-green hover:underline">
+                    + Tambah
+                </button>
+            </div>
+            <div id="announcement-list" class="space-y-3">
+                <!-- Diisi oleh JavaScript -->
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 2 — JADWAL GIAT
+         ============================================================ -->
+    <section id="tab-jadwal" class="tab-panel">
+
+        <!-- Pemilih Hari -->
+        <div class="flex gap-2 mb-4 overflow-x-auto no-scrollbar pb-1" id="day-selector">
+            <button class="day-btn active shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-pramuka-800 text-white shadow" data-day="1">Hari 1<br><span class="font-normal text-pramuka-200">24 Jun</span></button>
+            <button class="day-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-white text-pramuka-600 border border-pramuka-200" data-day="2">Hari 2<br><span class="font-normal text-pramuka-400">25 Jun</span></button>
+            <button class="day-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-white text-pramuka-600 border border-pramuka-200" data-day="3">Hari 3<br><span class="font-normal text-pramuka-400">26 Jun</span></button>
+            <button class="day-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-white text-pramuka-600 border border-pramuka-200" data-day="4">Hari 4<br><span class="font-normal text-pramuka-400">27 Jun</span></button>
+        </div>
+
+        <!-- Filter Kategori -->
+        <div class="flex gap-2 mb-5 overflow-x-auto no-scrollbar pb-1" id="category-filter">
+            <button class="filter-btn active shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-pramuka-800 text-white" data-cat="semua">Semua</button>
+            <button class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-white text-pramuka-600 border border-pramuka-200" data-cat="umum">Giat Umum</button>
+            <button class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-white text-pramuka-600 border border-pramuka-200" data-cat="tantangan">Giat Tantangan</button>
+            <button class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-white text-pramuka-600 border border-pramuka-200" data-cat="wawasan">Giat Wawasan</button>
+        </div>
+
+        <!-- Daftar Jadwal -->
+        <div id="schedule-list" class="space-y-3">
+            <!-- Diisi oleh JavaScript -->
+        </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 3 — DENAH BUMI PERKEMAHAN
+         ============================================================ -->
+    <section id="tab-denah" class="tab-panel">
+
+        <h3 class="text-xs font-bold uppercase tracking-widest text-pramuka-400 mb-3">
+            &#128506; Peta Tapak Bumi Perkemahan
+        </h3>
+
+        <!-- Legenda -->
+        <div class="flex flex-wrap gap-2 mb-4">
+            <span class="flex items-center gap-1.5 text-[10px] font-semibold text-pramuka-600"><span class="w-3 h-3 rounded bg-amber-700 inline-block"></span>Kavling</span>
+            <span class="flex items-center gap-1.5 text-[10px] font-semibold text-pramuka-600"><span class="w-3 h-3 rounded bg-emerald-700 inline-block"></span>Lapangan</span>
+            <span class="flex items-center gap-1.5 text-[10px] font-semibold text-pramuka-600"><span class="w-3 h-3 rounded bg-red-600 inline-block"></span>Kesehatan</span>
+            <span class="flex items-center gap-1.5 text-[10px] font-semibold text-pramuka-600"><span class="w-3 h-3 rounded bg-sky-700 inline-block"></span>Fasilitas</span>
+            <span class="flex items-center gap-1.5 text-[10px] font-semibold text-pramuka-600"><span class="w-3 h-3 rounded bg-orange-600 inline-block"></span>Kegiatan</span>
+        </div>
+
+        <!-- Grid Denah -->
+        <div class="grid grid-cols-2 gap-2" id="camp-map">
+            <!-- Baris 0: Gerbang (full-width) -->
+            <div class="map-cell col-span-2 bg-pramuka-800 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Gerbang Utama','Pintu masuk utama Bumi Perkemahan Bumikalitambak. Area check-in peserta dan panitia.')">
+                <p class="text-lg">&#128682;</p>
+                <p class="text-xs font-bold">Gerbang Utama</p>
+                <p class="text-[10px] text-pramuka-200">Area Check-In</p>
+            </div>
+
+            <!-- Baris 1–2: Kavling Kontingen -->
+            <div class="map-cell bg-amber-700 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Kavling A','Kontingen Kwarda Jawa Timur — Regu Rajawali. Kapasitas 45 tenda.')">
+                <p class="text-lg">&#9978;</p><p class="text-xs font-bold">Kavling A</p><p class="text-[10px] text-amber-200">Kwarda Jawa Timur</p>
+            </div>
+            <div class="map-cell bg-amber-800 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Kavling B','Kontingen Kwarda Jawa Barat — Regu Garuda. Kapasitas 40 tenda.')">
+                <p class="text-lg">&#9978;</p><p class="text-xs font-bold">Kavling B</p><p class="text-[10px] text-amber-200">Kwarda Jawa Barat</p>
+            </div>
+            <div class="map-cell bg-amber-600 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Kavling C','Kontingen Kwarda DKI Jakarta — Regu Cendrawasih. Kapasitas 38 tenda.')">
+                <p class="text-lg">&#9978;</p><p class="text-xs font-bold">Kavling C</p><p class="text-[10px] text-amber-200">Kwarda DKI Jakarta</p>
+            </div>
+            <div class="map-cell bg-amber-900 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Kavling D','Kontingen Kwarda Jawa Tengah — Regu Elang. Kapasitas 42 tenda.')">
+                <p class="text-lg">&#9978;</p><p class="text-xs font-bold">Kavling D</p><p class="text-[10px] text-amber-200">Kwarda Jawa Tengah</p>
+            </div>
+            <div class="map-cell bg-yellow-700 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Kavling E','Kontingen Kwarda Bali — Regu Komodo. Kapasitas 35 tenda.')">
+                <p class="text-lg">&#9978;</p><p class="text-xs font-bold">Kavling E</p><p class="text-[10px] text-yellow-200">Kwarda Bali</p>
+            </div>
+            <div class="map-cell bg-yellow-800 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Kavling F','Kontingen Kwarda Kalimantan Selatan — Regu Harimau. Kapasitas 32 tenda.')">
+                <p class="text-lg">&#9978;</p><p class="text-xs font-bold">Kavling F</p><p class="text-[10px] text-yellow-200">Kwarda Kalsel</p>
+            </div>
+
+            <!-- Baris: Fasilitas Kesehatan & Sekretariat -->
+            <div class="map-cell bg-red-600 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Pos Kesehatan','Buka 24 jam. Dilayani tim medis dari Puskesmas Kecamatan. Tersedia obat P3K, ambulance standby, dan ruang isolasi.')">
+                <p class="text-lg">&#127973;</p><p class="text-xs font-bold">Pos Kesehatan</p><p class="text-[10px] text-red-200">24 Jam</p>
+            </div>
+            <div class="map-cell bg-sky-700 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Sekretariat Panitia','Pusat koordinasi panitia. Pengambilan atribut, konfirmasi kehadiran, dan informasi umum.')">
+                <p class="text-lg">&#127970;</p><p class="text-xs font-bold">Sekretariat</p><p class="text-[10px] text-sky-200">Pusat Panitia</p>
+            </div>
+
+            <!-- Baris: Lapangan Utama (full-width, lebih tinggi) -->
+            <div class="map-cell col-span-2 bg-emerald-700 text-white rounded-xl p-4 text-center shadow"
+                 onclick="showMapDetail('Lapangan Utama','Area upacara pembukaan &amp; penutupan, lomba PBB, senam pagi, dan berkumpul massal. Luas &plusmn; 200&times;80 meter.')">
+                <p class="text-2xl mb-1">&#127942;</p>
+                <p class="text-sm font-extrabold">LAPANGAN UTAMA</p>
+                <p class="text-[10px] text-emerald-200 mt-0.5">Upacara &bull; PBB &bull; Senam &bull; Apel</p>
+            </div>
+
+            <!-- Baris: Area Api Unggun & Panggung -->
+            <div class="map-cell bg-orange-700 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Area Api Unggun','Lingkaran api unggun berdiameter 12m. Dipakai pada malam Hari 1 &amp; Hari 2 untuk acara kebersamaan.')">
+                <p class="text-lg">&#128293;</p><p class="text-xs font-bold">Api Unggun</p><p class="text-[10px] text-orange-200">Malam Kebersamaan</p>
+            </div>
+            <div class="map-cell bg-orange-600 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Panggung Utama','Pentas seni, cerdas cermat final, dan penampilan kontingen. Dilengkapi sound system &amp; lampu sorot.')">
+                <p class="text-lg">&#127917;</p><p class="text-xs font-bold">Panggung Utama</p><p class="text-[10px] text-orange-200">Pentas &bull; Cerdas Cermat</p>
+            </div>
+
+            <!-- Baris: MCK & Dapur -->
+            <div class="map-cell bg-sky-800 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('MCK / WC Umum','Toilet dan kamar mandi umum tersedia 6 blok masing-masing 8 kamar. Air bersih 24 jam.')">
+                <p class="text-lg">&#128703;</p><p class="text-xs font-bold">MCK / WC</p><p class="text-[10px] text-sky-200">6 Blok &bull; 24 Jam</p>
+            </div>
+            <div class="map-cell bg-sky-600 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Dapur Umum','Dapur pusat penyediaan makan 3x sehari. Diatur oleh tim logistik panitia. Kapasitas 500 porsi per waktu makan.')">
+                <p class="text-lg">&#127869;</p><p class="text-xs font-bold">Dapur Umum</p><p class="text-[10px] text-sky-200">3x Sehari</p>
+            </div>
+
+            <!-- Baris: Tenda Diskusi & Pameran -->
+            <div class="map-cell bg-orange-800 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Tenda Diskusi','Ruang diskusi kepanduan dan dialog antar-kontingen. Kapasitas 80 orang, dilengkapi proyektor.')">
+                <p class="text-lg">&#128483;</p><p class="text-xs font-bold">Tenda Diskusi</p><p class="text-[10px] text-orange-200">Kapasitas 80 Orang</p>
+            </div>
+            <div class="map-cell bg-orange-500 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Area Pameran','Stand pameran karya, inovasi, dan teknologi dari masing-masing kontingen. Terdiri dari 16 stand.')">
+                <p class="text-lg">&#128230;</p><p class="text-xs font-bold">Area Pameran</p><p class="text-[10px] text-orange-100">16 Stand Kontingen</p>
+            </div>
+
+            <!-- Baris: Menara Pandang & Parkir -->
+            <div class="map-cell bg-emerald-800 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Menara Pandang','Menara pandang setinggi 8m untuk memantau seluruh area bumi perkemahan. Buka 06.00–21.00 WIB.')">
+                <p class="text-lg">&#127961;</p><p class="text-xs font-bold">Menara Pandang</p><p class="text-[10px] text-emerald-200">Tinggi 8m</p>
+            </div>
+            <div class="map-cell bg-sky-900 text-white rounded-xl p-3 text-center shadow"
+                 onclick="showMapDetail('Parkir Kendaraan','Area parkir untuk bus dan kendaraan panitia. Kapasitas 30 bus dan 50 mobil.')">
+                <p class="text-lg">&#128663;</p><p class="text-xs font-bold">Parkir</p><p class="text-[10px] text-sky-200">30 Bus / 50 Mobil</p>
+            </div>
+        </div>
+
+        <!-- Kompas sederhana -->
+        <div class="mt-5 flex items-center justify-center gap-6 text-xs text-pramuka-500 font-semibold">
+            <span>&#8593; UTARA (Lapangan)</span>
+            <span>&#8595; SELATAN (Parkir)</span>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 4 — PAPAN SKOR (LEADERBOARD)
+         ============================================================ -->
+    <section id="tab-skor" class="tab-panel">
+
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xs font-bold uppercase tracking-widest text-pramuka-400">
+                &#127942; Papan Skor Giat Prestasi
+            </h3>
+            <button onclick="openModal('score')" class="text-[11px] font-bold text-neon-green hover:underline flex items-center gap-1">
+                &#43; Input Skor
+            </button>
+        </div>
+
+        <!-- Podium Top 3 -->
+        <div class="flex items-end justify-center gap-3 mb-6" id="podium-area">
+            <!-- Diisi oleh JavaScript -->
+        </div>
+
+        <!-- Tabel Leaderboard -->
+        <div class="space-y-2.5" id="leaderboard-list">
+            <!-- Diisi oleh JavaScript -->
+        </div>
+    </section>
+
+</main>
+
+<!-- ==================== FAB (Floating Action Button) ==================== -->
+<!-- Hanya muncul di tab Beranda untuk tambah pengumuman cepat -->
+<button id="fab-add" class="fab bg-neon-green text-pramuka-900 text-2xl font-bold shadow-lg"
+        onclick="openModal('announcement')" title="Tambah Pengumuman">
+    &#43;
+</button>
+
+<!-- ==================== BOTTOM NAVIGATION ==================== -->
+<nav class="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-pramuka-200 shadow-[0_-2px_12px_rgba(0,0,0,0.08)]">
+    <div class="max-w-lg mx-auto flex">
+        <!-- Beranda -->
+        <button class="bnav-item active relative flex-1 flex flex-col items-center py-2 pt-3" data-tab="beranda" onclick="switchTab('beranda')">
+            <svg class="bnav-icon w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z"/></svg>
+            <span class="bnav-label text-[10px] font-semibold">Beranda</span>
+        </button>
+        <!-- Jadwal -->
+        <button class="bnav-item relative flex-1 flex flex-col items-center py-2 pt-3 text-pramuka-400" data-tab="jadwal" onclick="switchTab('jadwal')">
+            <svg class="bnav-icon w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span class="bnav-label text-[10px] font-semibold">Jadwal</span>
+        </button>
+        <!-- Denah -->
+        <button class="bnav-item relative flex-1 flex flex-col items-center py-2 pt-3 text-pramuka-400" data-tab="denah" onclick="switchTab('denah')">
+            <svg class="bnav-icon w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l5.447 2.724A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+            <span class="bnav-label text-[10px] font-semibold">Denah</span>
+        </button>
+        <!-- Skor -->
+        <button class="bnav-item relative flex-1 flex flex-col items-center py-2 pt-3 text-pramuka-400" data-tab="skor" onclick="switchTab('skor')">
+            <svg class="bnav-icon w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+            <span class="bnav-label text-[10px] font-semibold">Skor</span>
+        </button>
+    </div>
+    <!-- Safe area untuk iPhone -->
+    <div class="h-[env(safe-area-inset-bottom)]"></div>
+</nav>
+
+<!-- ==================== MODAL ==================== -->
+<div id="modal-overlay" class="fixed inset-0 z-50 hidden items-end justify-center">
+    <div class="modal-backdrop absolute inset-0" onclick="closeModal()"></div>
+    <div class="relative bg-white rounded-t-3xl w-full max-w-lg p-6 pb-10 shadow-2xl transform translate-y-full transition-transform duration-300" id="modal-content">
+        <div class="w-10 h-1 bg-pramuka-200 rounded-full mx-auto mb-5"></div>
+        <div id="modal-body">
+            <!-- Konten modal diisi oleh JavaScript -->
+        </div>
+    </div>
+</div>
+
+<!-- ==================== DETAIL MAP MODAL ==================== -->
+<div id="map-detail-overlay" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="modal-backdrop absolute inset-0" onclick="closeMapDetail()"></div>
+    <div class="relative bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl" id="map-detail-card">
+        <button onclick="closeMapDetail()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-pramuka-100 text-pramuka-600 flex items-center justify-center font-bold text-lg">&times;</button>
+        <div id="map-detail-body"></div>
+    </div>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT — LOGIKA APLIKASI
+     ============================================================ -->
+<script>
+// ================================================================
+// JAMBORE BUMIKALITAMBAK 2026
+// Pusat Informasi & Kendali Ragam Kegiatan
+// ================================================================
+
+// ──────────────────────────────────────────────
+// 1. DATA AWAL (Default Dataset)
+//    Data ini akan dimuat ke LocalStorage saat
+//    pertama kali aplikasi dibuka.
+// ──────────────────────────────────────────────
+
+const DEFAULT_PENGUMUMAN = [
+    {
+        id: 1,
+        teks: "Peringatan cuaca: Hujan deras diprediksi pukul 14.00–16.00 WIB. Pastikan tenda terpasang baik dan siapkan jas hujan!",
+        tipe: "darurat",  // darurat | cuaca | info
+        waktu: "2026-06-24T06:00:00"
+    },
+    {
+        id: 2,
+        teks: "Pengambilan baju seragam dan name tag di Sekretariat Panitia pukul 08.00–12.00 WIB. Bawa kartu peserta.",
+        tipe: "info",
+        waktu: "2026-06-24T05:30:00"
+    },
+    {
+        id: 3,
+        teks: "Cuaca hari ini cerah berawan, suhu 28–32 derajat Celcius. Minum air minimal 2 liter dan gunakan tabir surya.",
+        tipe: "cuaca",
+        waktu: "2026-06-24T05:00:00"
+    }
+];
+
+const DEFAULT_SKOR = [
+    { id: 1, nama: "Kwarda Jawa Timur",    regu: "Rajawali",    skor: 285, tantangan: 120, wawasan: 95,  umum: 70 },
+    { id: 2, nama: "Kwarda Jawa Barat",    regu: "Garuda",      skor: 260, tantangan: 110, wawasan: 90,  umum: 60 },
+    { id: 3, nama: "Kwarda DKI Jakarta",   regu: "Cendrawasih", skor: 245, tantangan: 100, wawasan: 85,  umum: 60 },
+    { id: 4, nama: "Kwarda Jawa Tengah",   regu: "Elang",       skor: 230, tantangan: 95,  wawasan: 80,  umum: 55 },
+    { id: 5, nama: "Kwarda Bali",          regu: "Komodo",      skor: 220, tantangan: 90,  wawasan: 75,  umum: 55 },
+    { id: 6, nama: "Kwarda Kalimantan Sel", regu: "Harimau",    skor: 200, tantangan: 85,  wawasan: 65,  umum: 50 },
+    { id: 7, nama: "Kwarda Sulawesi Selatan", regu: "Singa",    skor: 180, tantangan: 75,  wawasan: 60,  umum: 45 },
+    { id: 8, nama: "Kwarda Sumatera Utara", regu: "Naga",       skor: 165, tantangan: 70,  wawasan: 55,  umum: 40 }
+];
+
+/**
+ * Data jadwal giat kegiatan per hari.
+ * Struktur: { hari, waktu, nama, kategori, lokasi, catatan }
+ */
+const DATA_JADWAL = {
+    1: [
+        { waktu:"05:30", nama:"Upacara Pembukaan Jambore",               kategori:"umum",     lokasi:"Lapangan Utama",     catatan:"Wajib hadir seluruh peserta" },
+        { waktu:"08:00", nama:"Lomba Pionering (Jembatan & Menara)",     kategori:"tantangan", lokasi:"Area Tantangan A",   catatan:"Per regu, 6 orang" },
+        { waktu:"10:00", nama:"Cerdas Cermat Pengetahuan Kepanduan",      kategori:"wawasan",  lokasi:"Panggung Utama",     catatan:"2 wakil per kontingen" },
+        { waktu:"13:00", nama:"Hiking Jelajah Alam Bumikalitambak",       kategori:"tantangan", lokasi:"Jalur Hiking Start",  catatan:"Bawa air minum cukup" },
+        { waktu:"15:30", nama:"Lomba Semaphore & Sandi Morsem",           kategori:"tantangan", lokasi:"Area Tantangan B",   catatan:"Per regu, 4 orang" },
+        { waktu:"19:00", nama:"Api Unggun & Malam Kebersamaan",           kategori:"umum",     lokasi:"Area Api Unggun",   catatan:"Penampilan budaya tiap kontingen" },
+    ],
+    2: [
+        { waktu:"06:00", nama:"Senam Pramuka Pagi",                      kategori:"umum",     lokasi:"Lapangan Utama",     catatan:"Wajib ikut" },
+        { waktu:"08:00", nama:"Lomba Tali Temali & Simpul",              kategori:"tantangan", lokasi:"Area Tantangan A",   catatan:"8 jenis simpul" },
+        { waktu:"10:00", nama:"Pameran Teknologi & Inovasi Kontingen",    kategori:"wawasan",  lokasi:"Area Pameran",       catatan:"16 stand" },
+        { waktu:"13:00", nama:"Bakti Sosial di Desa Bumikalitambak",      kategori:"wawasan",  lokasi:"Desa Bumikalitambak", catatan:"Bersih-bersih & pembagian sembako" },
+        { waktu:"15:30", nama:"Lomba Peraturan Baris-Berbaris (PBB)",     kategori:"tantangan", lokasi:"Lapangan Utama",     catatan:"Per regu, 8 orang" },
+        { waktu:"19:00", nama:"Pentas Seni & Kreasi Budaya",             kategori:"umum",     lokasi:"Panggung Utama",     catatan:"Durasi 5 menit per kontingen" },
+    ],
+    3: [
+        { waktu:"06:00", nama:"Senam Pramuka Pagi",                      kategori:"umum",     lokasi:"Lapangan Utama",     catatan:"Wajib ikut" },
+        { waktu:"08:00", nama:"Lomba Memasak Outdoor (Nasi Goreng Spesial)", kategori:"tantangan", lokasi:"Area Dapur Luar",  catatan:"Bawa bahan dari panitia" },
+        { waktu:"10:30", nama:"Diskusi Kepanduan: Peran Pramuka di Era Digital", kategori:"wawasan", lokasi:"Tenda Diskusi", catatan:"3 wakil per kontingen" },
+        { waktu:"13:00", nama:"Lomba PBB Final & Tali Temali Lanjutan",   kategori:"tantangan", lokasi:"Lapangan Utama",     catatan:"Finalis Hari 1 & 2" },
+        { waktu:"15:30", nama:"Cerdas Cermat Final",                      kategori:"wawasan",  lokasi:"Panggung Utama",     catatan:"Top 5 kontingen" },
+        { waktu:"19:00", nama:"Malam Refleksi & Testimonial Peserta",    kategori:"umum",     lokasi:"Area Api Unggun",   catatan:"Sharing pengalaman" },
+    ],
+    4: [
+        { waktu:"06:00", nama:"Senam Pramuka & Apel Pagi",               kategori:"umum",     lokasi:"Lapangan Utama",     catatan:"Wajib hadir" },
+        { waktu:"08:00", nama:"Bongkar Tenda & Bersih-Bersih Area Kavling", kategori:"umum",  lokasi:"Seluruh Kavling",   catatan:"Kavling harus bersih saat ditinggal" },
+        { waktu:"10:00", nama:"Pengumuman Juara Umum & Pemberian Piala",  kategori:"umum",     lokasi:"Panggung Utama",     catatan:"Penghargaan per kategori" },
+        { waktu:"13:00", nama:"Makan Siang Bersama",                     kategori:"umum",     lokasi:"Dapur Umum",        catatan:"Makan siang perpisahan" },
+        { waktu:"15:00", nama:"Upacara Penutupan Jambore",               kategori:"umum",     lokasi:"Lapangan Utama",     catatan:"Wajib seragam lengkap" },
+        { waktu:"17:00", nama:"Keberangkatan Peserta",                   kategori:"umum",     lokasi:"Gerbang Utama",     catatan:"Bus per kontingen" },
+    ]
+};
+
+// ──────────────────────────────────────────────
+// 2. STATE APLIKASI
+// ──────────────────────────────────────────────
+
+let state = {
+    activeTab: 'beranda',
+    activeDay: 1,
+    activeCategory: 'semua',
+    pengumuman: [],
+    skor: [],
+};
+
+// Target waktu upacara penutupan (27 Juni 2026, 15:00 WIB)
+const PENUTUPAN = new Date('2026-06-27T15:00:00+07:00').getTime();
+
+
+// ──────────────────────────────────────────────
+// 3. UTILITAS LOCAL STORAGE
+//    Menyimpan dan memuat data dari browser
+//    agar tidak hilang saat halaman di-reload.
+// ──────────────────────────────────────────────
+
+/**
+ * Menyimpan data ke LocalStorage.
+ * @param {string} key - Kunci penyimpanan
+ * @param {*} data - Data yang akan disimpan (akan di-JSON.stringify)
+ */
+function simpanKeStorage(key, data) {
+    try {
+        localStorage.setItem('jambore_' + key, JSON.stringify(data));
+    } catch (e) {
+        console.warn('Gagal menyimpan ke LocalStorage:', e);
+    }
+}
+
+/**
+ * Memuat data dari LocalStorage.
+ * @param {string} key - Kunci penyimpanan
+ * @param {*} defaultData - Data default jika key tidak ditemukan
+ * @returns {*} Data yang dimuat atau data default
+ */
+function muatDariStorage(key, defaultData) {
+    try {
+        const stored = localStorage.getItem('jambore_' + key);
+        if (stored) return JSON.parse(stored);
+    } catch (e) {
+        console.warn('Gagal memuat dari LocalStorage:', e);
+    }
+    return JSON.parse(JSON.stringify(defaultData)); // Deep copy default
+}
+
+
+// ──────────────────────────────────────────────
+// 4. NAVIGASI TAB
+//    Mengganti panel konten aktif sesuai tab
+//    yang dipilih di bottom navigation bar.
+// ──────────────────────────────────────────────
+
+/**
+ * Mengganti tab aktif dan memperbarui tampilan navigasi.
+ * @param {string} tabId - ID tab target (beranda|jadwal|denah|skor)
+ */
+function switchTab(tabId) {
+    state.activeTab = tabId;
+
+    // Sembunyikan semua panel, tampilkan yang aktif
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    const target = document.getElementById('tab-' + tabId);
+    if (target) target.classList.add('active');
+
+    // Perbarui style tombol navigasi bawah
+    document.querySelectorAll('.bnav-item').forEach(btn => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.classList.toggle('active', isActive);
+        if (!isActive) {
+            btn.classList.add('text-pramuka-400');
+        } else {
+            btn.classList.remove('text-pramuka-400');
+        }
+    });
+
+    // Tampilkan/sembunyikan FAB hanya di tab Beranda
+    const fab = document.getElementById('fab-add');
+    if (fab) fab.style.display = tabId === 'beranda' ? 'flex' : 'none';
+
+    // Scroll ke atas saat ganti tab
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+
+// ──────────────────────────────────────────────
+// 5. TICKER PENGUMUMAN DARURAT
+//    Menjalankan teks berjalan (marquee) untuk
+//    pengumuman bertipe 'darurat'.
+// ──────────────────────────────────────────────
+
+/**
+ * Memperbarui isi teks ticker dengan pengumuman darurat.
+ * Hanya menampilkan pengumuman bertipe 'darurat'.
+ */
+function updateTicker() {
+    const tickerEl = document.getElementById('ticker-text');
+    const daruratItems = state.pengumuman.filter(p => p.tipe === 'darurat');
+
+    if (daruratItems.length === 0) {
+        tickerEl.textContent = 'Tidak ada pengumuman darurat saat ini.';
+    } else {
+        // Gabungkan semua teks darurat dipisahkan triple diamond
+        tickerEl.textContent = daruratItems.map(p => p.teks).join('  \u25C6  ');
+    }
+
+    // Sembunyikan ticker bar jika tidak ada pengumuman darurat
+    const tickerBar = document.getElementById('ticker-bar');
+    tickerBar.style.display = daruratItems.length > 0 ? 'block' : 'none';
+    // Atur ulang padding-top header berdasarkan visibilitas ticker
+    document.querySelector('header').style.top = daruratItems.length > 0 ? '26px' : '0';
+    document.querySelector('main').style.paddingTop = daruratItems.length > 0 ? '108px' : '82px';
+}
+
+
+// ──────────────────────────────────────────────
+// 6. COUNTDOWN MENUJU UPACARA PENUTUPAN
+//    Menghitung sisa waktu secara real-time
+//    dan memperbarui tampilan setiap detik.
+// ──────────────────────────────────────────────
+
+/**
+ * Memulai interval countdown yang berjalan setiap 1 detik.
+ * Menghitung selisih waktu sekarang dengan target PENUTUPAN.
+ */
+function mulaiCountdown() {
+    function update() {
+        const sekarang = Date.now();
+        let selisih = PENUTUPAN - sekarang;
+
+        // Jika sudah lewat, tampilkan 0
+        if (selisih < 0) selisih = 0;
+
+        const hari  = Math.floor(selisih / (1000 * 60 * 60 * 24));
+        const jam   = Math.floor((selisih % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const menit = Math.floor((selisih % (1000 * 60 * 60)) / (1000 * 60));
+        const detik = Math.floor((selisih % (1000 * 60)) / 1000);
+
+        document.getElementById('cd-hari').textContent   = hari;
+        document.getElementById('cd-jam').textContent    = String(jam).padStart(2, '0');
+        document.getElementById('cd-menit').textContent  = String(menit).padStart(2, '0');
+        document.getElementById('cd-detik').textContent  = String(detik).padStart(2, '0');
+    }
+
+    update(); // Jalankan sekali langsung
+    setInterval(update, 1000); // Update setiap detik
+}
+
+
+// ──────────────────────────────────────────────
+// 7. PENGUMUMAN (CRUD)
+//    Menampilkan daftar pengumuman dan
+//    menyediakan form untuk menambahkan baru.
+// ──────────────────────────────────────────────
+
+/**
+ * Merender daftar pengumuman ke dalam DOM.
+ * Setiap pengumuman ditampilkan sebagai kartu
+ * dengan warna badge sesuai tipe (darurat/cuaca/info).
+ */
+function renderPengumuman() {
+    const container = document.getElementById('announcement-list');
+    if (!container) return;
+
+    // Urutkan dari terbaru ke terlama
+    const sorted = [...state.pengumuman].sort((a, b) => new Date(b.waktu) - new Date(a.waktu));
+
+    if (sorted.length === 0) {
+        container.innerHTML = '<p class="text-sm text-pramuka-400 text-center py-8">Belum ada pengumuman.</p>';
+        return;
+    }
+
+    // Warna badge berdasarkan tipe pengumuman
+    const badgeColors = {
+        darurat: 'bg-red-100 text-red-700',
+        cuaca:   'bg-amber-100 text-amber-700',
+        info:    'bg-blue-100 text-blue-700',
+    };
+    const badgeIcons = { darurat: '\u26A1', cuaca: '\u2600\uFE0F', info: '\uD83D\uDCE2' };
+    const badgeLabels = { darurat: 'DARURAT', cuaca: 'CUACA', info: 'INFO' };
+
+    container.innerHTML = sorted.map(p => {
+        const waktu = formatWaktu(p.waktu);
+        const badgeClass = badgeColors[p.tipe] || badgeColors.info;
+        const icon = badgeIcons[p.tipe] || badgeIcons.info;
+        const label = badgeLabels[p.tipe] || 'INFO';
+        return `
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-pramuka-100">
+                <div class="flex items-start gap-3">
+                    <div class="shrink-0 mt-0.5">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeClass}">
+                            ${icon} ${label}
+                        </span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-pramuka-800 leading-relaxed">${escapeHtml(p.teks)}</p>
+                        <p class="text-[10px] text-pramuka-400 mt-2 font-medium">${waktu}</p>
+                    </div>
+                    <button onclick="hapusPengumuman(${p.id})" class="shrink-0 w-7 h-7 rounded-full bg-pramuka-50 text-pramuka-400 hover:bg-red-50 hover:text-red-500 flex items-center justify-center text-xs font-bold" title="Hapus">&times;</button>
+                </div>
+            </div>`;
+    }).join('');
+}
+
+/**
+ * Menambahkan pengumuman baru dan menyimpannya ke LocalStorage.
+ * @param {string} teks - Isi pengumuman
+ * @param {string} tipe - Tipe pengumuman (darurat|cuaca|info)
+ */
+function tambahPengumuman(teks, tipe) {
+    const baru = {
+        id: Date.now(), // ID unik berbasis timestamp
+        teks: teks.trim(),
+        tipe: tipe,
+        waktu: new Date().toISOString(),
+    };
+    state.pengumuman.push(baru);
+    simpanKeStorage('pengumuman', state.pengumuman);
+    renderPengumuman();
+    updateTicker();
+}
+
+/**
+ * Menghapus pengumuman berdasarkan ID.
+ * @param {number} id - ID pengumuman yang akan dihapus
+ */
+function hapusPengumuman(id) {
+    state.pengumuman = state.pengumuman.filter(p => p.id !== id);
+    simpanKeStorage('pengumuman', state.pengumuman);
+    renderPengumuman();
+    updateTicker();
+}
+
+
+// ──────────────────────────────────────────────
+// 8. JADWAL GIAT
+//    Menampilkan dan memfilter jadwal kegiatan
+//    berdasarkan hari dan kategori.
+// ──────────────────────────────────────────────
+
+/**
+ * Merender jadwal giat untuk hari dan kategori yang aktif.
+ * Memperbarui tampilan daftar kegiatan di tab Jadwal.
+ */
+function renderJadwal() {
+    const container = document.getElementById('schedule-list');
+    const jadwal = DATA_JADWAL[state.activeDay] || [];
+
+    // Filter berdasarkan kategori yang dipilih
+    const filtered = state.activeCategory === 'semua'
+        ? jadwal
+        : jadwal.filter(j => j.kategori === state.activeCategory);
+
+    if (filtered.length === 0) {
+        container.innerHTML = '<p class="text-sm text-pramuka-400 text-center py-8">Tidak ada kegiatan untuk filter ini.</p>';
+        return;
+    }
+
+    // Warna badge kategori
+    const catStyles = {
+        umum:     'bg-pramuka-800 text-white',
+        tantangan:'bg-neon-orange text-white',
+        wawasan:  'bg-emerald-700 text-white',
+    };
+    const catLabels = { umum:'Giat Umum', tantangan:'Giat Tantangan', wawasan:'Giat Wawasan' };
+
+    container.innerHTML = filtered.map(j => {
+        const badge = catStyles[j.kategori] || catStyles.umum;
+        const label = catLabels[j.kategori] || 'Lainnya';
+        return `
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-pramuka-100 flex gap-3">
+                <!-- Badge Waktu -->
+                <div class="shrink-0 text-center">
+                    <div class="bg-gradient-to-br from-pramuka-800 to-pramuka-600 text-white rounded-xl px-3 py-2 min-w-[60px]">
+                        <p class="text-base font-extrabold leading-none">${j.waktu}</p>
+                        <p class="text-[9px] text-pramuka-200 font-semibold mt-0.5">WIB</p>
+                    </div>
+                </div>
+                <!-- Detail Kegiatan -->
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-bold text-pramuka-900 leading-snug">${j.nama}</p>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                        <span class="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${badge}">${label}</span>
+                        <span class="text-[10px] text-pramuka-500 font-medium">\uD83D\uDCCD ${j.lokasi}</span>
+                    </div>
+                    ${j.catatan ? `<p class="text-[11px] text-pramuka-400 mt-1.5 italic">${j.catatan}</p>` : ''}
+                </div>
+            </div>`;
+    }).join('');
+}
+
+/**
+ * Mengganti hari yang aktif pada pemilih hari.
+ * @param {number} hari - Nomor hari (1-4)
+ */
+function pilihHari(hari) {
+    state.activeDay = hari;
+
+    // Perbarui tampilan tombol hari
+    document.querySelectorAll('.day-btn').forEach(btn => {
+        const isActive = parseInt(btn.dataset.day) === hari;
+        btn.classList.toggle('bg-pramuka-800', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('shadow', isActive);
+        btn.classList.toggle('bg-white', !isActive);
+        btn.classList.toggle('text-pramuka-600', !isActive);
+        btn.classList.toggle('border', !isActive);
+        btn.classList.toggle('border-pramuka-200', !isActive);
+    });
+
+    renderJadwal();
+}
+
+/**
+ * Mengganti kategori filter yang aktif.
+ * @param {string} kategori - Kategori (semua|umum|tantangan|wawasan)
+ */
+function pilihKategori(kategori) {
+    state.activeCategory = kategori;
+
+    // Perbarui tampilan tombol filter
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        const isActive = btn.dataset.cat === kategori;
+        btn.classList.toggle('bg-pramuka-800', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('bg-white', !isActive);
+        btn.classList.toggle('text-pramuka-600', !isActive);
+        btn.classList.toggle('border', !isActive);
+        btn.classList.toggle('border-pramuka-200', !isActive);
+    });
+
+    renderJadwal();
+}
+
+
+// ──────────────────────────────────────────────
+// 9. PAPAN SKOR (LEADERBOARD)
+//    Menampilkan peringkat kontingen/regu
+//    berdasarkan total skor giat prestasi,
+//    diurutkan dari tertinggi ke terendah.
+// ──────────────────────────────────────────────
+
+/**
+ * Merender podium (Top 3) dan daftar leaderboard.
+ * Secara otomatis mengurutkan berdasarkan skor tertinggi.
+ */
+function renderSkor() {
+    // Urutkan dari skor tertinggi
+    const sorted = [...state.skor].sort((a, b) => b.skor - a.skor);
+
+    // --- Render Podium Top 3 ---
+    const podiumEl = document.getElementById('podium-area');
+    const top3 = sorted.slice(0, 3);
+
+    // Urutan tampil podium: 2nd, 1st, 3rd (kiri-kanan)
+    const podiumOrder = top3.length >= 3 ? [top3[1], top3[0], top3[2]]
+                     : top3.length === 2 ? [top3[1], top3[0]]
+                     : top3;
+
+    const podiumConfig = [
+        { height:'h-20', bg:'bg-gradient-to-t from-gray-300 to-gray-200', label:'2nd', textColor:'text-pramuka-800' },
+        { height:'h-28', bg:'bg-gradient-to-t from-yellow-500 to-yellow-300', label:'1st', textColor:'text-pramuka-900' },
+        { height:'h-16', bg:'bg-gradient-to-t from-orange-400 to-orange-200', label:'3rd', textColor:'text-pramuka-800' },
+    ];
+
+    podiumEl.innerHTML = podiumOrder.map((item, i) => {
+        const cfg = podiumConfig[i] || podiumConfig[0];
+        const medals = ['\uD83E\uDD47','\uD83E\uDD48','\uD83E\uDD49'];
+        return `
+            <div class="flex flex-col items-center flex-1">
+                <p class="text-lg font-black ${cfg.textColor}">${medals[i] || ''}</p>
+                <p class="text-[11px] font-bold ${cfg.textColor} text-center leading-tight mt-0.5">${item.nama}</p>
+                <p class="text-[10px] text-pramuka-500 font-medium">Regu ${item.regu}</p>
+                <div class="w-full ${cfg.bg} ${cfg.height} rounded-t-xl mt-2 flex items-center justify-center">
+                    <p class="text-xl font-black text-white drop-shadow">${item.skor}</p>
+                </div>
+                <p class="text-[10px] font-bold ${cfg.textColor} mt-1">${cfg.label}</p>
+            </div>`;
+    }).join('');
+
+    // --- Render Daftar Lengkap (Rank 4 dst) ---
+    const listEl = document.getElementById('leaderboard-list');
+    const maxSkor = sorted[0] ? sorted[0].skor : 1;
+
+    listEl.innerHTML = sorted.map((item, i) => {
+        const rank = i + 1;
+        const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : '';
+        const barWidth = Math.max(5, (item.skor / maxSkor) * 100);
+        const barColor = rank <= 3 ? 'bg-neon-green' : 'bg-pramuka-300';
+
+        return `
+            <div class="bg-white rounded-xl p-3.5 shadow-sm border border-pramuka-100 ${rankClass}">
+                <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-pramuka-100 text-pramuka-700 text-xs font-black flex items-center justify-center">${rank}</span>
+                        <div>
+                            <p class="text-sm font-bold text-pramuka-900">${item.nama}</p>
+                            <p class="text-[10px] text-pramuka-500 font-medium">Regu ${item.regu}</p>
+                        </div>
+                    </div>
+                    <p class="text-lg font-black text-pramuka-800">${item.skor}</p>
+                </div>
+                <!-- Bar distribusi skor per kategori -->
+                <div class="flex gap-0.5 h-2 rounded-full overflow-hidden bg-pramuka-50">
+                    <div class="${barColor} bar-animate rounded-l-full" style="width:${(item.tantangan / item.skor * 100).toFixed(1)}%" title="Tantangan: ${item.tantangan}"></div>
+                    <div class="bg-sky-500 bar-animate" style="width:${(item.wawasan / item.skor * 100).toFixed(1)}%" title="Wawasan: ${item.wawasan}"></div>
+                    <div class="bg-amber-500 bar-animate rounded-r-full" style="width:${(item.umum / item.skor * 100).toFixed(1)}%" title="Umum: ${item.umum}"></div>
+                </div>
+                <div class="flex gap-3 mt-1.5 text-[9px] font-semibold text-pramuka-400">
+                    <span>\uD83C\uDFAF Tantangan: ${item.tantangan}</span>
+                    <span>\uD83D\uDCA1 Wawasan: ${item.wawasan}</span>
+                    <span>\uD83C\uDFE0 Umum: ${item.umum}</span>
+                </div>
+            </div>`;
+    }).join('');
+}
+
+/**
+ * Menambahkan poin ke kontingen/regu tertentu.
+ * Skor total dan skor per-kategori akan diperbarui.
+ * @param {number} kontingenId - ID kontingen
+ * @param {number} poin - Jumlah poin yang ditambahkan
+ * @param {string} kategori - Kategori poin (tantangan|wawasan|umum)
+ */
+function tambahSkor(kontingenId, poin, kategori) {
+    const item = state.skor.find(s => s.id === kontingenId);
+    if (!item) return;
+
+    poin = parseInt(poin) || 0;
+    if (poin <= 0) return;
+
+    // Tambah poin ke kategori yang sesuai
+    item[kategori] = (item[kategori] || 0) + poin;
+    // Hitung ulang total skor
+    item.skor = item.tantangan + item.wawasan + item.umum;
+
+    simpanKeStorage('skor', state.skor);
+    renderSkor();
+}
+
+
+// ──────────────────────────────────────────────
+// 10. MODAL (Popup Form)
+//     Menampilkan popup dari bawah layar untuk
+//     menambah pengumuman atau input skor.
+// ──────────────────────────────────────────────
+
+/**
+ * Membuka modal dengan konten form sesuai tipe.
+ * @param {string} type - Tipe modal ('announcement'|'score')
+ */
+function openModal(type) {
+    const overlay = document.getElementById('modal-overlay');
+    const body = document.getElementById('modal-body');
+    const content = document.getElementById('modal-content');
+
+    if (type === 'announcement') {
+        body.innerHTML = `
+            <h3 class="text-lg font-extrabold text-pramuka-900 mb-4">Tambah Pengumuman</h3>
+            <form onsubmit="submitPengumuman(event)">
+                <label class="block text-xs font-bold text-pramuka-600 mb-1.5">Tipe Pengumuman</label>
+                <select id="inp-ann-type" class="w-full border border-pramuka-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-neon-green focus:border-neon-green outline-none mb-3">
+                    <option value="info">Informasi Umum</option>
+                    <option value="cuaca">Info Cuaca</option>
+                    <option value="darurat">DARURAT</option>
+                </select>
+                <label class="block text-xs font-bold text-pramuka-600 mb-1.5">Isi Pengumuman</label>
+                <textarea id="inp-ann-text" rows="3" required placeholder="Tulis pengumuman di sini..."
+                    class="w-full border border-pramuka-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-neon-green focus:border-neon-green outline-none mb-4 resize-none"></textarea>
+                <button type="submit" class="w-full bg-pramuka-800 hover:bg-pramuka-700 text-white font-bold py-3 rounded-xl text-sm transition-colors">
+                    Kirim Pengumuman
+                </button>
+            </form>`;
+    } else if (type === 'score') {
+        // Buat dropdown kontingen
+        const options = state.skor.map(s => `<option value="${s.id}">${s.nama} — Regu ${s.regu}</option>`).join('');
+        body.innerHTML = `
+            <h3 class="text-lg font-extrabold text-pramuka-900 mb-4">Input Poin Giat Prestasi</h3>
+            <form onsubmit="submitSkor(event)">
+                <label class="block text-xs font-bold text-pramuka-600 mb-1.5">Kontingen / Regu</label>
+                <select id="inp-skor-id" required class="w-full border border-pramuka-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-neon-green focus:border-neon-green outline-none mb-3">
+                    ${options}
+                </select>
+                <label class="block text-xs font-bold text-pramuka-600 mb-1.5">Kategori</label>
+                <select id="inp-skor-cat" required class="w-full border border-pramuka-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-neon-green focus:border-neon-green outline-none mb-3">
+                    <option value="tantangan">Giat Tantangan</option>
+                    <option value="wawasan">Giat Wawasan</option>
+                    <option value="umum">Giat Umum</option>
+                </select>
+                <label class="block text-xs font-bold text-pramuka-600 mb-1.5">Jumlah Poin</label>
+                <input type="number" id="inp-skor-poin" required min="1" max="100" placeholder="Contoh: 15"
+                    class="w-full border border-pramuka-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-neon-green focus:border-neon-green outline-none mb-4">
+                <button type="submit" class="w-full bg-pramuka-800 hover:bg-pramuka-700 text-white font-bold py-3 rounded-xl text-sm transition-colors">
+                    Tambah Poin
+                </button>
+            </form>`;
+    }
+
+    // Tampilkan modal dengan animasi slide-up
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+    requestAnimationFrame(() => {
+        content.style.transform = 'translateY(0)';
+    });
+}
+
+/**
+ * Menutup modal dengan animasi slide-down.
+ */
+function closeModal() {
+    const overlay = document.getElementById('modal-overlay');
+    const content = document.getElementById('modal-content');
+    content.style.transform = 'translateY(100%)';
+    setTimeout(() => {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+    }, 300);
+}
+
+/**
+ * Handler submit form pengumuman.
+ * @param {Event} e - Event submit form
+ */
+function submitPengumuman(e) {
+    e.preventDefault();
+    const teks = document.getElementById('inp-ann-text').value;
+    const tipe = document.getElementById('inp-ann-type').value;
+    tambahPengumuman(teks, tipe);
+    closeModal();
+}
+
+/**
+ * Handler submit form input skor.
+ * @param {Event} e - Event submit form
+ */
+function submitSkor(e) {
+    e.preventDefault();
+    const id = parseInt(document.getElementById('inp-skor-id').value);
+    const poin = document.getElementById('inp-skor-poin').value;
+    const kategori = document.getElementById('inp-skor-cat').value;
+    tambahSkor(id, poin, kategori);
+    closeModal();
+}
+
+
+// ──────────────────────────────────────────────
+// 11. DETAIL DENAH (Map Detail Popup)
+//     Menampilkan popup detail saat sel peta
+//     pada tab Denah diketuk oleh pengguna.
+// ──────────────────────────────────────────────
+
+/**
+ * Menampilkan popup detail area pada peta.
+ * @param {string} judul - Nama area
+ * @param {string} deskripsi - Deskripsi lengkap area
+ */
+function showMapDetail(judul, deskripsi) {
+    const overlay = document.getElementById('map-detail-overlay');
+    const body = document.getElementById('map-detail-body');
+    body.innerHTML = `
+        <h3 class="text-lg font-extrabold text-pramuka-900 mb-2">${escapeHtml(judul)}</h3>
+        <p class="text-sm text-pramuka-600 leading-relaxed">${escapeHtml(deskripsi)}</p>
+    `;
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+}
+
+/**
+ * Menutup popup detail peta.
+ */
+function closeMapDetail() {
+    const overlay = document.getElementById('map-detail-overlay');
+    overlay.classList.add('hidden');
+    overlay.classList.remove('flex');
+}
+
+
+// ──────────────────────────────────────────────
+// 12. FUNGSI UTILITAS UMUM
+// ──────────────────────────────────────────────
+
+/**
+ * Memformat tanggal ISO menjadi string yang mudah dibaca.
+ * Contoh: "24 Jun 2026, 06:00 WIB"
+ * @param {string} isoString - Tanggal dalam format ISO 8601
+ * @returns {string} Tanggal terformat
+ */
+function formatWaktu(isoString) {
+    const d = new Date(isoString);
+    const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const tgl = d.getDate();
+    const bln = bulan[d.getMonth()];
+    const thn = d.getFullYear();
+    const jam = String(d.getHours()).padStart(2, '0');
+    const menit = String(d.getMinutes()).padStart(2, '0');
+    return `${tgl} ${bln} ${thn}, ${jam}:${menit} WIB`;
+}
+
+/**
+ * Meng-escape HTML untuk mencegah XSS.
+ * @param {string} str - String yang akan di-escape
+ * @returns {string} String yang sudah aman
+ */
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+
+// ──────────────────────────────────────────────
+// 13. EVENT LISTENERS
+//     Mendaftarkan event handler pada elemen-elemen
+//     interaktif seperti tombol hari dan filter.
+// ──────────────────────────────────────────────
+
+/**
+ * Inisialisasi semua event listener saat DOM siap.
+ */
+function initEventListeners() {
+    // Event listener untuk tombol pemilih hari
+    document.querySelectorAll('.day-btn').forEach(btn => {
+        btn.addEventListener('click', () => pilihHari(parseInt(btn.dataset.day)));
+    });
+
+    // Event listener untuk tombol filter kategori
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => pilihKategori(btn.dataset.cat));
+    });
+}
+
+
+// ──────────────────────────────────────────────
+// 14. INISIALISASI APLIKASI
+//     Fungsi utama yang dipanggil saat halaman
+//     dimuat. Memuat data, merender UI, dan
+//     memulai semua fitur.
+// ──────────────────────────────────────────────
+
+/**
+ * Inisialisasi seluruh aplikasi.
+ * Langkah-langkah:
+ * 1. Muat data dari LocalStorage (atau gunakan data default)
+ * 2. Render semua komponen UI
+ * 3. Mulai countdown timer
+ * 4. Daftarkan event listener
+ */
+function initApp() {
+    // 1. Muat data dari LocalStorage
+    state.pengumuman = muatDariStorage('pengumuman', DEFAULT_PENGUMUMAN);
+    state.skor = muatDariStorage('skor', DEFAULT_SKOR);
+
+    // 2. Render semua komponen
+    renderPengumuman();
+    renderJadwal();
+    renderSkor();
+    updateTicker();
+
+    // 3. Mulai countdown
+    mulaiCountdown();
+
+    // 4. Daftarkan event listener
+    initEventListeners();
+
+    // Log konfirmasi ke konsol
+    console.log('%c JAMBORE BUMIKALITAMBAK 2026 ', 'background:#3E2723;color:#00E676;font-size:16px;font-weight:bold;padding:8px 16px;border-radius:8px;');
+    console.log('Aplikasi Pusat Informasi & Kendali berhasil dimuat.');
+}
+
+// Jalankan initApp saat DOM siap
+document.addEventListener('DOMContentLoaded', initApp);
+</script>
+</body>
+</html>
